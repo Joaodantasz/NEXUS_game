@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXUS: O Último Algoritmo</title>
+<meta name="claude:search" content="Jogo de lógica de programação em português com 20 fases, no qual se monta um programa em blocos para guiar um robô em mundos isométricos. Tem chefões, depuração passo a passo, XP, medalhas, skins e treinos.">
+<style>
+:root{--h:195;--bg:#070a17;--panel:#10162b;--panel2:#18203c;--line:#2b3763;--text:#e8edff;--mute:#93a0c8;--acc:hsl(var(--h) 90% 62%);--gold:#ffd166;--bad:#ff5d73;--good:#4ee6a0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"Segoe UI",sans-serif;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:8px 12px}
+button:hover:not(:disabled){border-color:var(--acc);filter:brightness(1.2)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.primary{background:var(--acc);border-color:var(--acc);color:#06101f;font-weight:800;box-shadow:0 0 22px hsl(var(--h) 90% 55%/.45)}
+.mono,.blk,.tag{font-family:ui-monospace,"Cascadia Code",Consolas,monospace}
+h1,h2,h3{line-height:1.15}
+.screen{display:none}.screen.on{display:block}
+.wrap{max-width:1280px;margin:0 auto;padding:12px}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+/* menu */
+#menu{min-height:100vh;text-align:center}
+#menu.on{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.logo{font-size:clamp(64px,17vw,180px);font-weight:900;letter-spacing:.08em;line-height:1;background:linear-gradient(180deg,#fff 20%,#5ce1ff 55%,#8a5cff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #1b2150) drop-shadow(0 0 30px #5ce1ff66)}
+.sub{letter-spacing:.45em;color:var(--gold);font-weight:700;margin-bottom:26px;font-size:clamp(12px,2.6vw,18px)}
+#menu .col{display:flex;flex-direction:column;gap:10px;width:min(320px,100%)}
+#menu button{padding:13px;font-weight:700;letter-spacing:.08em}
+/* barra */
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+header h2{flex:1;font-size:19px;min-width:160px}
+.tag{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:4px 11px;font-size:12px}
+.xpbar{width:90px;height:6px;background:#263055;border-radius:4px;overflow:hidden;display:inline-block;vertical-align:middle}
+.xpbar i{display:block;height:100%;background:var(--gold)}
+.card{background:#10162bee;border:1px solid var(--line);border-radius:14px;padding:12px}
+/* mapa */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.lv{text-align:left;padding:0;overflow:hidden;border-radius:14px}
+.lv .art{height:74px;background:linear-gradient(135deg,hsl(var(--h) 70% 38%),hsl(calc(var(--h) + 60) 60% 14%));display:flex;align-items:flex-end;justify-content:space-between;padding:8px 12px;font-size:28px;font-weight:900}
+.lv .art small{font-size:16px;color:var(--gold)}
+.lv .inf{padding:9px 12px}.lv .inf b{display:block}.lv .inf span{color:var(--mute);font-size:12px}
+/* jogo */
+.play{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:900px){.play{grid-template-columns:minmax(0,1fr)}}
+.view{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(180deg,hsl(var(--h) 55% 17%),#070a17)}
+canvas#c{display:block;width:100%;aspect-ratio:16/10}
+#msg{position:absolute;left:10px;right:10px;bottom:10px;background:#060915ee;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:8px 11px;display:none}
+#msg.bad{border-left-color:var(--bad)}#msg.good{border-left-color:var(--good)}
+#timer{position:absolute;top:8px;right:10px;font-weight:800;color:var(--gold)}
+.ctrl{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.ctrl button{flex:1}
+.info p{margin:5px 0}.info .story{color:var(--mute);font-style:italic}
+.info .learn{background:var(--panel2);border-radius:8px;padding:8px 10px}
+.kv{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.kv span{background:#080c1c;border:1px solid var(--line);border-radius:7px;padding:3px 8px;font-size:12px}
+/* editor */
+.edhead{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.palette button{font-size:12px;font-weight:700;border-left:5px solid var(--c);padding:6px 9px}
+#prog{background:#080c1c;border-radius:10px;padding:8px;max-height:56vh;overflow:auto;min-height:220px}
+.blk{border-left:5px solid var(--c);background:var(--panel2);border-radius:8px;padding:5px 7px;margin:4px 0;font-size:13px}
+.blk.run{outline:2px solid var(--gold);background:#3a3420}.blk.err{outline:2px solid var(--bad);background:#3b1824}
+.row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.row b{font-size:12px}.row .sp{flex:1}
+.row input{background:#080c1c;border:1px solid var(--line);border-radius:5px;padding:2px 6px;min-width:52px;max-width:100%}
+.row .mini{padding:0 7px;font-size:13px;line-height:22px}
+.inner{margin:3px 0 0 8px;padding-left:8px;border-left:1px dashed var(--line)}
+.slot{display:block;width:100%;background:none;border:1px dashed var(--line);color:var(--mute);font-size:11px;padding:2px;margin:3px 0}
+.slot.on{border-color:var(--acc);color:var(--acc);border-style:solid}
+#chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+#chips button{font-size:12px;padding:3px 8px}
+pre{background:#080c1c;border-radius:10px;padding:12px;overflow:auto;white-space:pre-wrap}
+/* modal */
+#modal{position:fixed;inset:0;background:#03040bd9;display:none;place-items:center;padding:16px;z-index:9;overflow:auto}
+#modal.on{display:grid}
+#modal .card{width:min(520px,100%);text-align:center;max-height:92vh;overflow:auto}
+#modal h2{margin:4px 0 10px;font-size:24px}
+#modal .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+#modal p{margin:6px 0}
+.stars{font-size:40px;color:var(--gold);letter-spacing:8px}
+table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:5px 6px;border-bottom:1px solid var(--line)}
+label.opt{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);text-align:left}
+.final{font-size:clamp(20px,4vw,28px);font-weight:900;color:var(--gold)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<section id="menu" class="screen on">
+ <div class="sub">ANO 2089 · O UNIVERSO DIGITAL ESTÁ APAGANDO</div>
+ <h1 class="logo">NEXUS</h1>
+ <div class="sub">O ÚLTIMO ALGORITMO</div>
+ <div class="col">
+  <button class="primary" data-go="play">▶ JOGAR</button>
+  <button data-go="map">MAPA DAS 20 DIMENSÕES</button>
+  <button data-go="profile">EXPLORADOR · SKINS · MEDALHAS</button>
+  <button data-go="rank">RANKING</button>
+  <button data-go="settings">CONFIGURAÇÕES</button>
+ </div>
+</section>
+
+<section id="map" class="screen"><div class="wrap">
+ <header><button data-go="menu">← Menu</button><h2>Mapa das Dimensões</h2><span id="hud1" class="tag"></span></header>
+ <div id="levels" class="grid"></div>
+</div></section>
+
+<section id="game" class="screen"><div class="wrap">
+ <header><button data-go="map">← Mapa</button><h2 id="title"></h2><span id="hud2" class="tag"></span></header>
+ <div class="play">
+  <div>
+   <div class="view"><canvas id="c" role="img" aria-label="Mundo do jogo com o robô explorador"></canvas><div id="timer"></div><div id="msg" role="status" aria-live="polite"></div></div>
+   <div class="ctrl">
+    <button id="run" class="primary">▶ EXECUTAR</button>
+    <button id="step">⏭ PASSO</button>
+    <button id="reset">⟲ REINICIAR</button>
+    <button id="hint">💡 DICA</button>
+    <button id="speed">VEL. 1×</button>
+   </div>
+   <div class="card info" id="info"></div>
+  </div>
+  <div class="card">
+   <div class="edhead"><b class="mono">NEXUS CODE EDITOR</b><span><button id="code">Ver código</button> <button id="clear">Limpar</button></span></div>
+   <div class="palette" id="palette"></div>
+   <div id="prog"></div>
+   <div id="chips"></div>
+  </div>
+ </div>
+</div></section>
+
+<div id="modal" role="dialog" aria-modal="true"><div class="card" id="box"></div></div>
+<script>
+/* ===== NEXUS engine: linguagem, simulador e fases ===== */
+const NX = (() => {
+/* ---------- expressões (sem eval) ---------- */
+class Err extends Error { constructor(m, concept){ super(m); this.concept = concept; } }
+const typeName = v => v === null ? 'nulo' : Array.isArray(v) ? 'vetor' : typeof v === 'number' ? 'número' : typeof v === 'string' ? 'texto' : 'lógico';
+const show = v => v === null ? 'nulo' : Array.isArray(v) ? '[' + v.map(show).join(', ') + ']' : typeof v === 'string' ? '"' + v + '"' : typeof v === 'boolean' ? (v ? 'verdadeiro' : 'falso') : String(v);
+
+function tokenize(s){
+  const re = /\s*(?:(\d+(?:\.\d+)?)|("[^"]*"|'[^']*'|“[^”]*”)|([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*)|(==|!=|>=|<=|[-+*\/%<>()\[\],=]))/y;
+  const out = []; let m; s = String(s).trimEnd();
+  while (re.lastIndex < s.length) {
+    const at = re.lastIndex;
+    if (!(m = re.exec(s))) throw new Err('Não entendi o símbolo "' + s.slice(at).trim()[0] + '".');
+    if (m[1] !== undefined) out.push({k:'num', v:Number(m[1])});
+    else if (m[2] !== undefined) out.push({k:'str', v:m[2].slice(1,-1)});
+    else if (m[3] !== undefined) {
+      const w = m[3], u = w.toUpperCase();
+      if (u === 'E') out.push({k:'op', v:'E'});
+      else if (u === 'OU') out.push({k:'op', v:'OU'});
+      else if (u === 'NÃO' || u === 'NAO') out.push({k:'op', v:'NÃO'});
+      else out.push({k:'id', v:w});
+    } else {
+      if (m[4] === '=') throw new Err('Para comparar use == (dois sinais de igual).');
+      out.push({k:'op', v:m[4]});
+    }
+  }
+  return out;
+}
+
+function evaluate(src, env){
+  if (!String(src ?? '').trim()) throw new Err('Há um campo vazio em um bloco. Preencha a expressão.');
+  const t = tokenize(src); let i = 0;
+  const peek = v => t[i] && t[i].k === 'op' && t[i].v === v;
+  const eat = v => { if (!peek(v)) throw new Err('Faltou "' + v + '" na expressão: ' + src); i++; };
+  const need = (v, type, op) => { if (typeof v !== type) throw new Err('O operador ' + op + ' não funciona com ' + typeName(v) + ' (' + show(v) + ').', 'tipos'); return v; };
+  // skip = curto-circuito: analisa sem avaliar erros
+  function or(skip){ let a = and(skip); while (peek('OU')) { i++; const s = skip || a === true; const b = and(s); if (!skip) a = need(a,'boolean','OU') || (!s && need(b,'boolean','OU')); } return a; }
+  function and(skip){ let a = not(skip); while (peek('E')) { i++; const s = skip || a === false; const b = not(s); if (!skip) a = need(a,'boolean','E') && (!s && need(b,'boolean','E')); } return a; }
+  function not(skip){ if (peek('NÃO')) { i++; const v = not(skip); return skip ? false : !need(v,'boolean','NÃO'); } return cmp(skip); }
+  function cmp(skip){
+    let a = add(skip);
+    for (const op of ['==','!=','>=','<=','>','<']) if (peek(op)) {
+      i++; const b = add(skip); if (skip) return false;
+      if (op === '==') return a === b; if (op === '!=') return a !== b;
+      need(a,'number',op); need(b,'number',op);
+      return op === '>' ? a > b : op === '<' ? a < b : op === '>=' ? a >= b : a <= b;
+    }
+    return a;
+  }
+  function add(skip){
+    let a = mul(skip);
+    while (peek('+') || peek('-')) {
+      const op = t[i++].v, b = mul(skip); if (skip) continue;
+      if (op === '+' && (typeof a === 'string' || typeof b === 'string')) a = String(typeof a === 'string' ? a : show(a)) + String(typeof b === 'string' ? b : show(b));
+      else { need(a,'number',op); need(b,'number',op); a = op === '+' ? a + b : a - b; }
+    }
+    return a;
+  }
+  function mul(skip){
+    let a = unary(skip);
+    while (peek('*') || peek('/') || peek('%')) {
+      const op = t[i++].v, b = unary(skip); if (skip) continue;
+      need(a,'number',op); need(b,'number',op);
+      if (b === 0 && op !== '*') throw new Err('Divisão por zero!');
+      a = op === '*' ? a * b : op === '/' ? a / b : a % b;
+    }
+    return a;
+  }
+  function unary(skip){ if (peek('-')) { i++; const v = unary(skip); return skip ? 0 : -need(v,'number','-'); } return postfix(skip); }
+  function postfix(skip){
+    let a = primary(skip);
+    while (peek('[')) {
+      i++; const k = or(skip); eat(']'); if (skip) continue;
+      if (!Array.isArray(a)) throw new Err('Só vetores e matrizes aceitam [índice].', 'vet');
+      if (!Number.isInteger(k) || k < 0 || k >= a.length) throw new Err('Índice ' + show(k) + ' fora do vetor (vai de 0 a ' + (a.length-1) + ').', 'vet');
+      a = a[k];
+    }
+    return a;
+  }
+  function primary(skip){
+    const tk = t[i++];
+    if (!tk) throw new Err('Expressão incompleta: ' + src);
+    if (tk.k === 'num' || tk.k === 'str') return tk.v;
+    if (tk.k === 'op' && tk.v === '(') { const v = or(skip); eat(')'); return v; }
+    if (tk.k === 'id') {
+      if (peek('(')) {
+        i++;
+        if (tk.v === 'ler') { eat(')'); return skip ? '' : env.read(); }
+        if (tk.v === 'tamanho') { const v = or(skip); eat(')'); if (skip) return 0; if (!Array.isArray(v) && typeof v !== 'string') throw new Err('tamanho() precisa de um vetor.', 'vet'); return v.length; }
+        throw new Err('A função "' + tk.v + '" não existe em expressões.');
+      }
+      const low = tk.v.toLowerCase();
+      if (low === 'verdadeiro') return true;
+      if (low === 'falso') return false;
+      if (low === 'nulo') return null;
+      return skip ? 0 : env.get(tk.v);
+    }
+    throw new Err('Expressão inválida: ' + src);
+  }
+  const r = or(false);
+  if (i < t.length) throw new Err('Sobrou "' + t[i].v + '" na expressão: ' + src);
+  return r;
+}
+
+/* ---------- DSL compacta (soluções e programas iniciais) ---------- */
+let uid = 1;
+const mk = (t, o={}) => Object.assign({id: uid++, t}, o, ['if','rep','for','while','fn'].includes(t) ? {body:o.body||[]} : {}, t === 'if' ? {els:o.els||[]} : {});
+function parse(text){
+  const root = [], stack = [{ind:-1, list:root}];
+  for (const raw of text.split('\n').flatMap(line => { const base = line.match(/^ */)[0]; return line.split(';').map((x,i) => i ? base + x : x); })) {
+    if (!raw.trim()) continue;
+    const ind = raw.match(/^ */)[0].length, s = raw.trim();
+    while (stack[stack.length-1].ind >= ind) stack.pop();
+    const list = stack[stack.length-1].list; let n, m;
+    if (s === 'M') n = mk('move'); else if (s === 'E') n = mk('left'); else if (s === 'D') n = mk('right'); else if (s === 'C') n = mk('collect');
+    else if ((m = s.match(/^set (\S+) = (.+)$/))) n = mk('set', {n:m[1], a:m[2]});
+    else if ((m = s.match(/^send (.+)$/))) n = mk('send', {a:m[1]});
+    else if ((m = s.match(/^if (.+)$/))) n = mk('if', {a:m[1]});
+    else if (s === 'else') { const last = list[list.length-1]; stack.push({ind, list:last.els}); continue; }
+    else if ((m = s.match(/^rep (.+)$/))) n = mk('rep', {a:m[1]});
+    else if ((m = s.match(/^for (\S+) = (.+?) : (.+)$/))) n = mk('for', {n:m[1], a:m[2], b:m[3]});
+    else if ((m = s.match(/^while (.+)$/))) n = mk('while', {a:m[1]});
+    else if ((m = s.match(/^fn (\S+)$/))) n = mk('fn', {n:m[1]});
+    else if ((m = s.match(/^call (\S+)$/))) n = mk('call', {n:m[1]});
+    else throw new Error('DSL: ' + s);
+    list.push(n);
+    if (n.body) stack.push({ind, list:n.body});
+  }
+  return root;
+}
+const walk = (list, f) => list.forEach(n => { f(n); if (n.body) walk(n.body, f); if (n.els) walk(n.els, f); });
+const count = list => { let c = 0; walk(list, () => c++); return c; };
+
+/* ---------- simulador ---------- */
+const DIRS = [[1,0],[0,1],[-1,0],[0,-1]];
+const SENSORS = ['caminho_livre','cristal_aqui','no_portal','no_terminal','visor'];
+const clone = v => Array.isArray(v) ? v.map(clone) : v;
+
+function world(level, cs){
+  const rows = (cs.map || level.map).slice();
+  const q = cs.q || ''; let qi = 0;
+  const w = {rows:[], crystals:new Set(), x:0, y:0, dir:0, pads:[]};
+  rows.forEach((row, y) => {
+    let out = '';
+    [...row].forEach((ch, x) => {
+      if ('><^v'.includes(ch)) { w.x = x; w.y = y; w.dir = '>v<^'.indexOf(ch); ch = '.'; }
+      if (ch === '?') ch = q[qi++] === '1' ? 'C' : '.';
+      if (ch === 'C') { w.crystals.add(x+','+y); ch = '.'; }
+      out += ch;
+    });
+    w.rows.push(out);
+  });
+  return w;
+}
+
+function simulate(level, program, cs){
+  const w = world(level, cs), trace = [], done = new Set(), inputs = (cs.inputs||[]).slice();
+  const vars = {}; for (const k in (cs.data||{})) vars[k] = clone(cs.data[k]);
+  const expected = cs.expect || [];
+  const fns = {}; program.forEach(n => { if (n.t === 'fn') fns[n.n] = n; });
+  let sent = 0, steps = 0, depth = 0, total = w.crystals.size, won = false;
+  const tile = (x,y) => (w.rows[y] && w.rows[y][x]) || ' ';
+  const open = () => sent >= expected.length;
+  const passable = (x,y) => { const c = tile(x,y); return c !== ' ' && c !== '#' && !((c === 'D' || c === 'L') && !open()); };
+  const ahead = () => [w.x + DIRS[w.dir][0], w.y + DIRS[w.dir][1]];
+  const snap = (block, ev, msg) => trace.push({block, ev, msg, x:w.x, y:w.y, dir:w.dir, crystals:new Set(w.crystals), vars:JSON.parse(JSON.stringify(vars)), sent, open:open(), pads:new Set(done)});
+  const sensor = {
+    caminho_livre: () => passable(...ahead()),
+    cristal_aqui: () => w.crystals.has(w.x+','+w.y),
+    no_portal: () => tile(w.x,w.y) === 'P',
+    no_terminal: () => tile(w.x,w.y) === 'T',
+    visor: () => { if (tile(w.x,w.y) !== 'V') throw new Err('O visor só pode ser lido em cima da placa roxa.', 'var'); return cs.visor; }
+  };
+  const env = {
+    get: name => { if (sensor[name]) return sensor[name](); if (Object.prototype.hasOwnProperty.call(vars, name)) return vars[name]; throw new Err('A variável "' + name + '" não existe. Crie-a antes de usar.', 'var'); },
+    read: () => { if (!inputs.length) throw new Err('Não há mais nada na entrada para ler().', 'var'); return inputs.shift(); }
+  };
+  const bool = (src, where) => { const v = evaluate(src, env); if (typeof v !== 'boolean') throw new Err('A condição do ' + where + ' precisa ser verdadeiro/falso, mas deu ' + show(v) + '.', 'cond'); return v; };
+  const tick = () => { if (++steps > 700) throw new Err('LOOP INFINITO detectado! Algo na condição precisa mudar para a repetição terminar.', 'loop'); };
+  const checkWin = () => tile(w.x,w.y) === 'P' && w.crystals.size === 0 && open();
+  class Win {}
+  function run(list){
+    for (const n of list) {
+      tick(); cur = n.id;
+      switch (n.t) {
+        case 'move': {
+          const [x,y] = ahead(), c = tile(x,y);
+          if (c === ' ') throw new Err('O robô cairia no vazio. Confira a direção e a quantidade de passos.', 'seq');
+          if (c === '#') throw new Err('O robô bateu em uma parede.', 'seq');
+          if (!passable(x,y)) throw new Err(c === 'D' ? 'A porta está fechada. Envie o valor correto no(s) terminal(is) antes.' : 'O laser está ativo! Envie o valor correto no terminal antes.', 'seq');
+          w.x = x; w.y = y; snap(n.id, 'move'); break;
+        }
+        case 'left': w.dir = (w.dir+3)%4; snap(n.id,'turn'); break;
+        case 'right': w.dir = (w.dir+1)%4; snap(n.id,'turn'); break;
+        case 'collect':
+          if (!w.crystals.delete(w.x+','+w.y)) throw new Err('Não há cristal aqui para coletar.', level.concept);
+          snap(n.id,'collect','Cristal coletado'); break;
+        case 'set': {
+          if (!/^[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9_]*$/.test(n.n||'')) throw new Err('Nome de variável inválido: comece com letra e não use espaços.', 'var');
+          if (sensor[n.n] || ['e','ou','não','nao','verdadeiro','falso','nulo'].includes(n.n.toLowerCase())) throw new Err('"' + n.n + '" é uma palavra reservada.', 'var');
+          vars[n.n] = clone(evaluate(n.a, env)); snap(n.id,'set', n.n + ' ← ' + show(vars[n.n])); break;
+        }
+        case 'send': {
+          if (tile(w.x,w.y) !== 'T') throw new Err('O bloco ENVIAR só funciona em cima de um terminal (placa amarela).', 'var');
+          const key = w.x+','+w.y, v = evaluate(n.a, env), exp = expected[sent];
+          if (done.has(key)) throw new Err('Este terminal já recebeu sua resposta.', 'seq');
+          if (v !== exp) throw new Err('O terminal recusou ' + show(v) + ' (' + typeName(v) + ').' + (typeof v !== typeof exp ? ' Ele esperava um valor do tipo ' + typeName(exp) + '.' : ' Revise o cálculo ou a lógica.'), typeof v !== typeof exp ? 'tipos' : level.concept);
+          done.add(key); sent++; snap(n.id,'send','Terminal aceitou ' + show(v) + (open() ? ' · acesso liberado' : '')); break;
+        }
+        case 'if': { const c = bool(n.a,'SE'); snap(n.id,'think','SE → ' + show(c)); run(c ? n.body : n.els); break; }
+        case 'rep': {
+          const k = evaluate(n.a, env);
+          if (!Number.isInteger(k) || k < 0) throw new Err('REPETIR precisa de um número inteiro.', 'loop');
+          for (let i = 0; i < k; i++) { tick(); run(n.body); } break;
+        }
+        case 'for': {
+          const a = evaluate(n.a, env), b = evaluate(n.b, env);
+          if (!Number.isInteger(a) || !Number.isInteger(b)) throw new Err('PARA precisa de números inteiros no início e no fim.', 'loop');
+          if (!n.n) throw new Err('Dê um nome ao contador do PARA.', 'loop');
+          for (let i = a; i <= b; i++) { tick(); vars[n.n] = i; run(n.body); } break;
+        }
+        case 'while': while ((cur = n.id, bool(n.a,'ENQUANTO'))) { tick(); run(n.body); } break;
+        case 'fn': break;
+        case 'call': {
+          const f = fns[n.n];
+          if (!f) throw new Err('A função "' + (n.n||'?') + '" não foi definida.', 'fn');
+          if (++depth > 30) throw new Err('A função chamou a si mesma sem parar.', 'fn');
+          run(f.body); depth--; break;
+        }
+      }
+      if (checkWin()) throw new Win();
+    }
+  }
+  let cur = null, error = null, concept = null, block = null;
+  snap(null,'start');
+  try {
+    run(program);
+    const miss = [];
+    if (w.crystals.size) miss.push(w.crystals.size + ' cristal(is) ficaram para trás');
+    if (!open()) miss.push('falta(m) ' + (expected.length - sent) + ' resposta(s) no terminal');
+    if (tile(w.x,w.y) !== 'P') miss.push('o robô não chegou ao portal');
+    throw new Err('O programa terminou, mas ' + miss.join(' e ') + '.', level.concept);
+  } catch (e) {
+    if (e instanceof Win) { won = true; snap(cur,'win'); }
+    else if (e instanceof Err) { error = e.message; concept = e.concept || level.concept; block = cur; snap(cur,'error', error); }
+    else throw e;
+  }
+  return {won, error, concept, block, trace, total};
+}
+
+/* regras da fase: blocos obrigatórios e limite */
+function rules(level, program){
+  const used = new Set(); walk(program, n => used.add(n.t));
+  const names = {move:'MOVER',set:'DEFINIR',send:'ENVIAR',if:'SE',else:'SENÃO',rep:'REPETIR',for:'PARA',while:'ENQUANTO',fn:'FUNÇÃO',call:'CHAMAR'};
+  for (const req of level.need || []) {
+    const alts = req.split('|');
+    if (alts.includes('else')) { let ok = false; walk(program, n => { if (n.t === 'if' && n.els.length && n.body.length) ok = true; }); if (!ok) return 'Esta missão exige SE com SENÃO, com comandos nos dois caminhos.'; }
+    else if (!alts.some(a => used.has(a))) return 'Esta missão exige o bloco ' + alts.map(a => names[a]).join(' ou ') + '.';
+  }
+  if (level.max && count(program) > level.max) return 'Memória insuficiente: use no máximo ' + level.max + ' blocos (você usou ' + count(program) + '). Existe um padrão que pode ser reaproveitado?';
+  return null;
+}
+
+/* ---------- fases ---------- */
+const M = n => Array(n).fill('M').join(';');
+const sum = a => a.reduce((s,x) => s + (x || 0), 0);
+const L = [
+{name:'O Despertar', concept:'seq', topic:'Sequência lógica', hue:195,
+ story:'Seus sensores ligam em um mundo quase apagado. Uma voz fraca sussurra: "Explorador... o primeiro fragmento."',
+ goal:'Colete o cristal e entre no portal.', learn:'Um programa é uma sequência: o computador executa um comando de cada vez, de cima para baixo.',
+ hint:'Imagine que você é o robô. "Girar" muda só a direção, não anda.',
+ map:['>..  ','  .  ','  CP '], sol:'M;M;D;M;M;C;E;M'},
+{name:'Código Perdido', concept:'seq', topic:'Algoritmos', hue:150,
+ story:'Nas ruínas verdes, linhas de código flutuam soltas. NEXUS precisa de um plano completo.',
+ goal:'Colete os dois cristais e chegue ao portal.', learn:'Um algoritmo é um passo a passo finito que resolve um problema. Planeje o caminho antes de escrever.',
+ hint:'Resolva por trechos: primeiro cristal, depois o segundo, depois o portal.',
+ map:['>.C  ','  .  ','  ..C','    .','    P'], sol:'M;M;C;D;M;M;E;M;M;C;D;M;M'},
+{name:'A Ponte Quebrada', concept:'seq', topic:'Ordenação de instruções', hue:25,
+ story:'A ponte guardava o programa de travessia, mas o colapso embaralhou as linhas.',
+ goal:'Os blocos certos já estão no editor, só a ordem está errada. Reorganize-os até o robô coletar o cristal e chegar ao portal.',
+ mech:'Esta fase NÃO se monta do zero: use as setas ↑ e ↓ de cada bloco (ao lado do ✕) para mudar a posição dele na lista. O botão LIMPAR devolve os blocos a esta mesma ordem embaralhada — ele não apaga nada.',
+ learn:'Os mesmos comandos em outra ordem produzem outro resultado.',
+ hint:'O primeiro comando é andar. O cristal fica depois do terceiro movimento.',
+ map:['>.   ',' .C. ','   .P'], start:'C;D;M;M;E;M;D;E;M;M;M;M', sol:'M;D;M;E;M;C;M;D;M;E;M'},
+{name:'Memórias de Byte', concept:'var', topic:'Variáveis', hue:265,
+ story:'Byte, um antigo robô, esqueceu a própria senha. Ela ainda brilha num visor.',
+ goal:'Na placa roxa, guarde o visor em uma variável. Envie-a no terminal amarelo.', learn:'Uma variável é uma caixa com nome que guarda um valor para usar depois.',
+ hint:'DEFINIR memoria = visor (em cima da placa roxa). Depois ENVIAR memoria.',
+ map:['>.V..T.DP'], need:['set'], cases:[{visor:23,expect:[23]},{visor:7,expect:[7]},{visor:58,expect:[58]}], sol:'M;M;set memoria = visor;M;M;M;send memoria;M;M'},
+{name:'Arquivo Secreto', concept:'tipos', topic:'Tipos de dados', hue:45,
+ story:'Três cofres. Cada um só aceita um tipo de informação.',
+ goal:'Envie, nesta ordem: o número 42, o texto NEXUS e o valor lógico verdadeiro.', learn:'42 é número, "42" é texto e verdadeiro é lógico. Textos vão entre aspas.',
+ hint:'ENVIAR 42 · ENVIAR "NEXUS" · ENVIAR verdadeiro',
+ map:['>TTTDP'], cases:[{expect:[42,'NEXUS',true]}], sol:'M;send 42;M;send "NEXUS";M;send verdadeiro;M;M'},
+{name:'Central de Comunicação', concept:'var', topic:'Entrada e saída', hue:215,
+ story:'A central recebe o nome de quem chega. Sem uma saudação, o portal fica mudo.',
+ goal:'Leia o nome com ler() e envie a saudação "Olá, " seguida do nome.', learn:'Entrada é o dado que chega (ler). Saída é o que o programa devolve (enviar). O nome muda a cada execução.',
+ hint:'DEFINIR nome = ler() e depois ENVIAR "Olá, " + nome',
+ map:['>.T.DP'], cases:[{inputs:['Ana'],expect:['Olá, Ana']},{inputs:['Byte'],expect:['Olá, Byte']},{inputs:['Lia'],expect:['Olá, Lia']}], sol:'M;M;set nome = ler();send "Olá, " + nome;M;M;M'},
+{name:'Portal Numérico', concept:'ops', topic:'Operadores matemáticos', hue:310,
+ story:'O portal só abre com a energia calculada na medida exata.',
+ goal:'Envie o resultado de (a + b) multiplicado por c.', learn:'+ − * / % são operadores. Parênteses definem o que é calculado primeiro.',
+ hint:'Sem parênteses, a multiplicação acontece antes da soma.',
+ map:['>.T.DP'], cases:[{data:{a:4,b:6,c:3},expect:[30]},{data:{a:7,b:2,c:5},expect:[45]},{data:{a:1,b:9,c:8},expect:[80]}], sol:'M;M;send (a + b) * c;M;M;M'},
+{name:'Sentinelas', concept:'ops', topic:'Comparações', hue:0,
+ story:'Duas sentinelas fazem perguntas. Elas só aceitam verdadeiro ou falso.',
+ goal:'Terminal 1: a força é maior que o escudo? Terminal 2: o nível é pelo menos 5?', learn:'Comparações (>, <, >=, <=, ==, !=) sempre produzem verdadeiro ou falso.',
+ hint:'Envie a própria comparação, sem escrever a resposta à mão.',
+ map:['>TTDP'], cases:[{data:{forca:80,escudo:50,nivel:5},expect:[true,true]},{data:{forca:30,escudo:70,nivel:9},expect:[false,true]},{data:{forca:60,escudo:60,nivel:2},expect:[false,false]}], sol:'M;send forca > escudo;M;send nivel >= 5;M;M'},
+{name:'Duas Chaves', concept:'ops', topic:'Operadores lógicos', hue:175,
+ story:'O cofre das chaves gêmeas só confia em quem considera todas as condições.',
+ goal:'Envie verdadeiro somente se as DUAS chaves estiverem ativas E o alarme NÃO estiver.', learn:'E exige tudo verdadeiro, OU basta um, NÃO inverte o valor.',
+ hint:'chave_a E chave_b E NÃO alarme',
+ map:['>.TDP'], cases:[{data:{chave_a:true,chave_b:true,alarme:false},expect:[true]},{data:{chave_a:true,chave_b:false,alarme:false},expect:[false]},{data:{chave_a:true,chave_b:true,alarme:true},expect:[false]},{data:{chave_a:false,chave_b:true,alarme:false},expect:[false]}], sol:'M;M;send chave_a E chave_b E NÃO alarme;M;M'},
+{name:'A Porta Inteligente', concept:'cond', topic:'IF (SE)', hue:100,
+ story:'Os cristais agora aparecem e somem. O robô precisa olhar antes de agir.',
+ goal:'Colete todos os cristais, onde quer que apareçam.', learn:'SE executa um trecho apenas quando a condição é verdadeira.',
+ hint:'Depois de cada passo: SE cristal_aqui → COLETAR.',
+ map:['>???P'], need:['if'], cases:[{q:'101'},{q:'010'},{q:'111'},{q:'000'}], sol:'M;if cristal_aqui;  C\nM;if cristal_aqui;  C\nM;if cristal_aqui;  C\nM'},
+{name:'Caminhos Alternativos', concept:'cond', topic:'IF/ELSE (SE/SENÃO)', hue:230,
+ story:'Um bloco de dados pode despencar no corredor. O caminho muda a cada tentativa.',
+ goal:'Se o caminho estiver livre, siga reto. Senão, contorne por cima.', learn:'SE/SENÃO escolhe exatamente um entre dois caminhos.',
+ hint:'Ande 1 passo e teste caminho_livre. O desvio é: esquerda, andar, direita, andar, andar, direita, andar, esquerda, andar.',
+ map:[' ... ','>...P'], need:['else'], cases:[{map:[' ... ','>...P']},{map:[' ... ','>.#.P']}], sol:'M\nif caminho_livre\n  M;M;M\nelse\n  E;M;D;M;M;D;M;E;M'},
+{name:'O Exército Infinito', concept:'loop', topic:'Repetição', hue:340,
+ story:'A escadaria das sentinelas parece não ter fim. Sua memória é curta.',
+ goal:'Suba a escadaria usando no máximo 6 blocos.', learn:'Quando um padrão se repete, escreva-o uma vez e mande repetir.',
+ hint:'Um degrau = andar, direita, andar, esquerda. Quantos degraus existem?',
+ map:['>.    ',' ..   ','  ..  ','   .. ','    .P'], need:['rep|for|while'], max:6, sol:'rep 4\n  M;D;M;E\nM'},
+{name:'O Reator', concept:'loop', topic:'WHILE (ENQUANTO)', hue:12, boss:'LOOP',
+ story:'CHEFÃO: LOOP, o Infinito, sabotou o resfriamento. A repetição dele nunca termina!',
+ goal:'Conserte o programa: resfrie de 10 em 10 até a temperatura não passar de 100 e envie o valor.',
+ mech:'O programa já está montado, mas tem 1 erro. Clique dentro do campo de texto do bloco ENQUANTO e edite a condição — não precisa apagar nem adicionar blocos.',
+ learn:'ENQUANTO repete enquanto a condição for verdadeira. Algo dentro dele precisa mudar a condição.',
+ hint:'A condição não deve ser "verdadeiro". Quando o reator deve parar de resfriar?',
+ map:['>.T.DP'], need:['while'], cases:[{data:{temperatura:175},expect:[95]},{data:{temperatura:150},expect:[100]},{data:{temperatura:128},expect:[98]}],
+ start:'M;M\nwhile verdadeiro\n  set temperatura = temperatura - 10\nsend temperatura\nM;M;M', sol:'M;M\nwhile temperatura > 100\n  set temperatura = temperatura - 10\nsend temperatura\nM;M;M'},
+{name:'Fábrica de Clones', concept:'loop', topic:'FOR (PARA)', hue:80,
+ story:'Cinco câmaras de clonagem aguardam o código de série: 1, 4, 9, 16, 25.',
+ goal:'Em cada terminal, envie o quadrado do número da câmara. Máximo de 6 blocos.', learn:'PARA usa um contador que muda sozinho a cada volta. Use-o nos cálculos.',
+ hint:'PARA i DE 1 ATÉ 5: andar, ENVIAR i * i',
+ map:['>TTTTTDP'], need:['for'], max:6, cases:[{expect:[1,4,9,16,25]}], sol:'for i = 1 : 5\n  M\n  send i * i\nM;M'},
+{name:'Banco de Memórias', concept:'vet', topic:'Vetores', hue:285,
+ story:'As memórias de NEXUS estão guardadas em fila. O banco quer o total.',
+ goal:'Envie a soma de todos os valores do vetor memorias, seja qual for o tamanho.', learn:'Um vetor guarda vários valores. O primeiro está na posição 0: memorias[0].',
+ hint:'soma = 0; PARA i DE 0 ATÉ tamanho(memorias) - 1: soma = soma + memorias[i]',
+ map:['>.T.DP'], need:['for|while'], cases:[{data:{memorias:[5,8,2,10]},expect:[25]},{data:{memorias:[7,7,1]},expect:[15]},{data:{memorias:[3,9,4,6,2]},expect:[24]}],
+ sol:'set soma = 0\nfor i = 0 : tamanho(memorias) - 1\n  set soma = soma + memorias[i]\nM;M\nsend soma\nM;M;M'},
+{name:'Cidade em Grade', concept:'vet', topic:'Matrizes', hue:200, boss:'NULL',
+ story:'CHEFÃO: NULL, o Vazio, apagou pedaços da cidade. Há buracos nulos na matriz.',
+ goal:'Envie a soma da matriz grade (3×3), ignorando os valores nulo.', learn:'Uma matriz tem linhas e colunas: grade[linha][coluna]. Dois laços, um dentro do outro, visitam tudo.',
+ hint:'PARA l 0..2, PARA c 0..2, SE grade[l][c] != nulo: some.',
+ map:['>.T.DP'], need:['for|while','if'], cases:[{data:{grade:[[3,null,2],[1,5,null],[null,4,6]]},expect:[21]},{data:{grade:[[null,9,1],[2,null,3],[4,1,null]]},expect:[20]}],
+ sol:'set soma = 0\nfor l = 0 : 2\n  for c = 0 : 2\n    if grade[l][c] != nulo\n      set soma = soma + grade[l][c]\nM;M\nsend soma\nM;M;M'},
+{name:'Poderes Especiais', concept:'fn', topic:'Funções', hue:255,
+ story:'Você desbloqueia o poder de criar comandos próprios.',
+ goal:'Crie uma função para subir um degrau e coletar. Máximo de 11 blocos.', learn:'Uma função dá nome a um conjunto de passos. Defina uma vez, chame quantas vezes precisar.',
+ hint:'Função "degrau": andar, coletar, direita, andar, esquerda.',
+ map:['>C   ',' .C  ','  .C ','   .P'], need:['fn','call'], max:11, sol:'fn degrau\n  M;C;D;M;E\ncall degrau\ncall degrau\ncall degrau\nM'},
+{name:'O Vírus BUG', concept:'debug', topic:'Depuração', hue:120, boss:'BUG',
+ story:'CHEFÃO: BUG, o Corruptor, alterou seu programa. São três erros escondidos.',
+ goal:'Encontre e corrija os 3 bugs. O terminal quer o PRODUTO de a por b.',
+ mech:'O programa já está montado. Edite os números dentro dos blocos REPETIR e o operador dentro do bloco ENVIAR, clicando direto nos campos de texto. Use PASSO para ver onde ele se desvia do esperado.',
+ learn:'Depurar é executar, observar onde o comportamento difere do esperado e corrigir uma coisa por vez.',
+ hint:'Use o botão PASSO. Confira as quantidades de repetição e o operador.',
+ map:['>..C..T.DP'], cases:[{data:{a:6,b:7},expect:[42]},{data:{a:4,b:9},expect:[36]},{data:{a:8,b:5},expect:[40]}],
+ start:'rep 2\n  M\nC\nrep 3\n  M\nsend a + b\nrep 2\n  M', sol:'rep 3\n  M\nC\nrep 3\n  M\nsend a * b\nrep 3\n  M'},
+{name:'A Última Fortaleza', concept:'alg', topic:'Algoritmos combinados', hue:350,
+ story:'A fortaleza final é protegida por um laser. A senha é o maior número do vetor.',
+ goal:'Colete os cristais, envie o MAIOR valor de senhas e alcance o portal.', learn:'Problemas grandes viram problemas pequenos: achar o maior, coletar, atravessar.',
+ hint:'maior = 0; percorra senhas e troque maior quando senhas[i] > maior.',
+ map:['>???T.LP'], need:['if','for|while'], cases:[{q:'101',data:{senhas:[12,47,8,31]},expect:[47]},{q:'011',data:{senhas:[90,15,62]},expect:[90]},{q:'110',data:{senhas:[5,19,44,7,73]},expect:[73]}],
+ sol:'set maior = 0\nfor i = 0 : tamanho(senhas) - 1\n  if senhas[i] > maior\n    set maior = senhas[i]\nrep 3\n  M\n  if cristal_aqui\n    C\nM\nsend maior\nM;M;M'},
+{name:'O Código Supremo', concept:'alg', topic:'Projeto final', hue:275, boss:'NEXUS',
+ story:'O coração de NEXUS. O corredor muda de tamanho e tudo o que você aprendeu será cobrado.',
+ goal:'Crie uma função, avance ENQUANTO não chegar ao terminal coletando cristais e envie a soma dos fragmentos PARES.', learn:'Um programa completo combina variáveis, condições, repetições, vetores e funções.',
+ hint:'fragmentos[i] % 2 == 0 testa se é par. Condição do corredor: NÃO no_terminal.',
+ map:['>??TDP'], need:['fn','call','if','for','while','set'], cases:[{map:['>??TDP'],q:'10',data:{fragmentos:[4,7,10,3]},expect:[14]},{map:['>????TDP'],q:'0111',data:{fragmentos:[9,2,8,5,6]},expect:[16]},{map:['>???TDP'],q:'101',data:{fragmentos:[11,12,13]},expect:[12]}],
+ sol:'fn passo\n  M\n  if cristal_aqui\n    C\nset total = 0\nfor i = 0 : tamanho(fragmentos) - 1\n  if fragmentos[i] % 2 == 0\n    set total = total + fragmentos[i]\nwhile NÃO no_terminal\n  call passo\nsend total\nM;M'}
+];
+const TRAIN = {
+  seq:{name:'Treino: Passos', topic:'Sequência', map:['>. ',' ..','  P'], goal:'Chegue ao portal.', learn:'Simule mentalmente cada comando antes de executar.', sol:'M;D;M;E;M;D;M'},
+  var:{name:'Treino: Variáveis', topic:'Variáveis', map:['>TDP'], goal:'Guarde o dobro de x em uma variável e envie-a.', learn:'Crie, calcule e só depois use.', need:['set'], cases:[{data:{x:8},expect:[16]},{data:{x:21},expect:[42]}], sol:'set d = x * 2\nM\nsend d\nM;M'},
+  cond:{name:'Treino: Decisões', topic:'SE/SENÃO', map:['>TDP'], goal:'Se energia for menor que 50, envie "recarregar". Senão, envie "seguir".', learn:'Primeiro descubra a condição, depois escreva o que cada caminho faz.', need:['else'], cases:[{data:{energia:20},expect:['recarregar']},{data:{energia:80},expect:['seguir']},{data:{energia:50},expect:['seguir']}], sol:'M\nif energia < 50\n  send "recarregar"\nelse\n  send "seguir"\nM;M'},
+  loop:{name:'Treino: Laços', topic:'Repetição', map:['>....P'], goal:'Alcance o portal com no máximo 2 blocos.', learn:'Um laço evita escrever o mesmo comando várias vezes.', need:['rep|while|for'], max:2, cases:[{map:['>....P']},{map:['>..P']}], sol:'while NÃO no_portal\n  M'},
+  vet:{name:'Treino: Vetores', topic:'Vetores', map:['>TDP'], goal:'Envie o último elemento do vetor v.', learn:'O último índice é tamanho(v) - 1.', cases:[{data:{v:[3,8,5]},expect:[5]},{data:{v:[1,2,3,9]},expect:[9]}], sol:'M\nsend v[tamanho(v) - 1]\nM;M'},
+  fn:{name:'Treino: Funções', topic:'Funções', map:['>....P'], goal:'Crie uma função que anda 1 passo duas... ou mais vezes e use-a para chegar.', learn:'Funções podem ser chamadas várias vezes.', need:['fn','call'], sol:'fn pular\n  M;M\ncall pular\ncall pular\nM'}
+};
+TRAIN.fn.goal = 'Crie uma função com alguns passos e chame-a para chegar ao portal.';
+const trainKey = c => ({seq:'seq',var:'var',tipos:'var',ops:'var',cond:'cond',loop:'loop',vet:'vet',fn:'fn',debug:'seq',alg:'cond'}[c] || 'seq');
+for (const k in TRAIN) Object.assign(TRAIN[k], {concept:k, hue:165, story:'Simulador de treino: pratique sem perder energia.', hint:'Releia o objetivo e o quadro "Aprenda".', train:true});
+L.forEach(l => { l.par = count(parse(l.sol)); });
+
+/* todas as variações precisam passar */
+function judge(level, program, order){
+  const cases = level.cases || [{}];
+  const ord = order || cases.map((_,i) => i);
+  const bad = rules(level, program);
+  const first = simulate(level, program, cases[ord[0]]);
+  if (!first.won) return {ok:false, run:first, cs:cases[ord[0]], n:0};
+  if (bad) return {ok:false, rule:bad, run:first, cs:cases[ord[0]], n:0};
+  for (let k = 1; k < ord.length; k++) {
+    const r = simulate(level, program, cases[ord[k]]);
+    if (!r.won) return {ok:false, run:r, cs:cases[ord[k]], n:k, hidden:true};
+  }
+  return {ok:true, run:first, cs:cases[ord[0]], tested:ord.length};
+}
+return {evaluate, parse, mk, walk, count, simulate, judge, world, rules, show, LEVELS:L, TRAIN, trainKey, SENSORS, DIRS};
+})();
+
+
+</script>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* ---------- salvamento ---------- */
+const KEY = 'nexus-v1';
+const fresh = name => ({name, xp:0, stars:{}, medals:{}, skin:0, energy:5, at:Date.now(), errors:{}, prog:{}, trains:0, debugWins:0, times:{}});
+let db = {cur:'Explorador', players:{}, set:{sound:true, survival:true, timed:false, teacher:false}};
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.players) db = s; } catch (e) {}
+if (!db.players[db.cur]) db.players[db.cur] = fresh(db.cur);
+let P = db.players[db.cur];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+const level = () => 1 + Math.floor(P.xp / 300);
+function recharge(){ const n = Math.floor((Date.now() - P.at) / 60000); if (n > 0) { P.energy = Math.min(5, P.energy + n); P.at += n * 60000; } if (P.energy >= 5) P.at = Date.now(); }
+
+const SKINS = [['Byte Azul','#4fd8ff','#e9f7ff',1],['Núcleo Verde','#4ee6a0','#d9ffe9',2],['Solar','#ffb02e','#fff1cc',3],['Plasma','#b07cff','#efe2ff',5],['Rubi','#ff5d73','#ffe0e5',7],['Lenda Dourada','#ffd700','#2a2440',10]];
+const MEDALS = {
+ first:['Primeiro Sinal','Vença a primeira fase'], perfect:['Lógica Limpa','Ganhe 3 estrelas em uma fase'], bug:['Caça-Bugs','Derrote o BUG'],
+ loop:['Domador de Laços','Derrote o LOOP'], nul:['Preenchendo o Vazio','Derrote o NULL'], half:['Meio Caminho','Vença 10 fases'],
+ all:['Restaurador do Universo','Vença as 20 fases'], train:['Humildade de Mestre','Conclua um treino'],
+ s1:['???','Conquista secreta'], s2:['???','Conquista secreta']};
+const SECRET = {s1:['Persistência','Vença uma fase depois de 5 tentativas erradas'], s2:['Código Elegante','Vença 5 fases dentro do limite ideal']};
+function medal(k, got){ if (!P.medals[k]) { P.medals[k] = 1; got.push((SECRET[k] || MEDALS[k])[0]); } }
+
+/* ---------- som ---------- */
+let ac;
+function beep(f, d=0.07, type='square', v=0.04, delay=0){
+  if (!db.set.sound) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch (e) {}
+}
+const fanfare = () => [523,659,784,1047].forEach((f,i) => beep(f, .25, 'triangle', .07, i*.11));
+
+/* ---------- estado da fase ---------- */
+let idx = 0, lv = null, program = [], cursor = null, order = [0], trace = null, result = null, lastFailCase = null, pos = 0, playing = false, timerId = 0, speed = 1, fails = 0, usedHint = 0, focusInput = null, timeLeft = 0, startedAt = 0, hist = null;
+const isTrain = () => !!lv.train;
+const pkey = () => isTrain() ? 't-' + lv.concept : 'L' + idx;
+const curCase = () => lastFailCase || (lv.cases || [{}])[order[0]];
+
+function go(where){
+  stop(); closeModal();
+  if (where === 'profile') return profile();
+  if (where === 'rank') return rank();
+  if (where === 'settings') return settings();
+  if (where === 'play') { let i = 0; while (i < 19 && P.stars[i]) i++; return open(i); }
+  $$('.screen').forEach(s => s.classList.toggle('on', s.id === where));
+  document.documentElement.style.setProperty('--h', 195);
+  if (where === 'map') drawMap();
+  window.scrollTo(0,0);
+}
+const hud = () => { recharge(); return `${esc(P.name)} · Nv ${level()} <span class="xpbar"><i style="width:${(P.xp%300)/3}%"></i></span> ${db.set.survival ? '⚡' + P.energy + '/5' : ''}`; };
+const unlocked = i => db.set.teacher || i === 0 || P.stars[i] || P.stars[i-1];
+function drawMap(){
+  $('#hud1').innerHTML = hud();
+  $('#levels').innerHTML = NX.LEVELS.map((l,i) => `<button class="lv" data-lv="${i}" ${unlocked(i)?'':'disabled'} style="--h:${l.hue}">
+   <div class="art"><span>${unlocked(i) ? String(i+1).padStart(2,'0') : '🔒'}</span><small>${'★'.repeat(P.stars[i]||0)}${l.boss ? ' 👾' : ''}</small></div>
+   <div class="inf"><b>${esc(l.name)}</b><span>${esc(l.topic)}</span></div></button>`).join('');
+}
+function open(i, train){
+  stop(); closeModal();
+  idx = i; lv = train ? NX.TRAIN[train] : NX.LEVELS[i];
+  fails = 0; usedHint = 0; cursor = null; lastFailCase = null; result = null;
+  order = (lv.cases || [{}]).map((_,k) => k);
+  program = P.prog[pkey()] ? NX.parse('') : (lv.start ? NX.parse(lv.start) : []);
+  NX.walk(program, n => n.id = newId());
+  if (P.prog[pkey()]) { program = JSON.parse(P.prog[pkey()]); NX.walk(program, n => n.id = newId()); }
+  hist = null; startedAt = Date.now(); timeLeft = 60 + 20 * lv.sol.split('\n').join(';').split(';').length;
+  $$('.screen').forEach(s => s.classList.toggle('on', s.id === 'game'));
+  document.documentElement.style.setProperty('--h', lv.hue);
+  $('#title').textContent = (train ? '' : String(i+1).padStart(2,'0') + ' · ') + lv.name;
+  $('#speed').textContent = 'VEL. 1×'; speed = 1;
+  drawPalette(); render(); resetWorld(); info(); window.scrollTo(0,0);
+  clearInterval(timerId); $('#timer').textContent = '';
+  if (db.set.timed && !train) { const tick = () => { $('#timer').textContent = '⏱ ' + timeLeft + 's'; if (timeLeft-- <= 0) { clearInterval(timerId); stop(); modal(`<h2>Tempo esgotado</h2><p>A dimensão se fechou. Seu programa foi mantido.</p>`, [['Tentar de novo', () => open(idx), 1], ['Mapa', () => go('map')]]); } }; tick(); timerId = setInterval(tick, 1000); }
+  if (lv.boss && !P.stars[i]) say(lv.story, '');
+}
+let _id = 1000000; const newId = () => ++_id;
+function info(){
+  const cs = curCase(), data = Object.entries(cs.data || {}).map(([k,v]) => `<span class="mono">${k} = ${esc(NX.show(v))}</span>`);
+  if (cs.inputs) data.push(`<span class="mono">entrada de ler(): ${esc(cs.inputs.map(NX.show).join(', '))}</span>`);
+  const shownVisor = (result && trace && result.cs && result.cs.visor !== undefined) ? result.cs.visor : cs.visor;
+  if (shownVisor !== undefined) data.push(`<span class="mono">visor = ${shownVisor}</span>`);
+  $('#info').innerHTML = `<p class="story">${esc(lv.story)}</p><p><b>🎯 ${esc(lv.goal)}</b></p>
+   ${lv.mech ? `<p class="learn">⚙️ <b>Como fazer:</b> ${esc(lv.mech)}</p>` : ''}
+   ${data.length ? `<div class="kv">${data.join('')}</div><p class="story">Os valores mudam: o programa é testado em várias situações.</p>` : (lv.cases && lv.cases.length > 1 ? '<p class="story">O mundo muda: o programa é testado em várias situações.</p>' : '')}
+   <p class="learn"><b>Aprenda · ${esc(lv.topic)}:</b> ${esc(lv.learn)}</p>
+   ${lv.max ? `<p>Limite de memória: <b>${lv.max} blocos</b></p>` : ''}
+   <div class="kv" id="vars"></div>`;
+  $('#hud2').innerHTML = hud();
+}
+
+/* ---------- editor ---------- */
+const BL = {move:['MOVER','#4fa8ff'],left:['↶ GIRAR ESQ.','#4fa8ff'],right:['↷ GIRAR DIR.','#4fa8ff'],collect:['COLETAR','#4fe0d0'],set:['DEFINIR','#ffb02e'],send:['ENVIAR','#ffd166'],if:['SE','#b07cff'],rep:['REPETIR','#4ee6a0'],for:['PARA','#4ee6a0'],while:['ENQUANTO','#4ee6a0'],fn:['FUNÇÃO','#ff7ac8'],call:['CHAMAR','#ff7ac8']};
+function allowed(){
+  const i = lv.train ? 20 : idx, k = ['move','left','right','collect'];
+  if (i >= 3) k.push('set','send'); if (i >= 9) k.push('if'); if (i >= 11) k.push('rep'); if (i >= 12) k.push('while'); if (i >= 13) k.push('for'); if (i >= 16) k.push('fn','call');
+  return k;
+}
+function drawPalette(){ $('#palette').innerHTML = allowed().map(t => `<button data-add="${t}" style="--c:${BL[t][1]}">${BL[t][0]}</button>`).join(''); }
+function find(id, list=program, parent=null){
+  for (let i = 0; i < list.length; i++) { const n = list[i]; if (n.id === id) return {n, list, i, parent};
+    for (const k of ['body','els']) if (n[k]) { const r = find(id, n[k], n); if (r) return r; } }
+  return null;
+}
+function add(t){
+  stop(true);
+  const def = {set:{n:'x',a:''},send:{a:''},if:{a:'cristal_aqui'},rep:{a:'3'},for:{n:'i',a:'0',b:'3'},while:{a:''},fn:{n:'passo'},call:{n:'passo'}}[t] || {};
+  const n = NX.mk(t, {...def}); n.id = newId();
+  let list = program, at = program.length;
+  if (cursor) { const r = find(cursor.id); if (r) { if (cursor.where === 'after') { list = r.list; at = r.i + 1; } else { list = r.n[cursor.where]; at = list.length; } } }
+  if (t === 'fn') { list = program; at = 0; }
+  list.splice(at, 0, n);
+  cursor = (n.body && t !== 'call') ? {id:n.id, where:'body'} : {id:n.id, where:'after'};
+  beep(440, .04); persist(); render();
+}
+function persist(){ P.prog[pkey()] = JSON.stringify(program); save(); }
+const inp = (n, k, w, label) => `<input data-id="${n.id}" data-k="${k}" value="${esc(n[k] ?? '')}" size="${Math.min(30, Math.max(w, String(n[k] ?? '').length + 1))}" aria-label="${label}" spellcheck="false" autocomplete="off" autocapitalize="off">`;
+function blockHTML(n){
+  const head = {set:()=>inp(n,'n',7,'nome da variável') + '=' + inp(n,'a',14,'valor'), send:()=>inp(n,'a',18,'valor a enviar'), if:()=>inp(n,'a',18,'condição'), rep:()=>inp(n,'a',3,'vezes') + 'vezes',
+    for:()=>inp(n,'n',2,'contador') + 'de' + inp(n,'a',4,'início') + 'até' + inp(n,'b',12,'fim'), while:()=>inp(n,'a',18,'condição'), fn:()=>inp(n,'n',10,'nome da função'), call:()=>inp(n,'n',10,'função a chamar')}[n.t];
+  const zone = (k) => `<div class="inner">${n[k].map(blockHTML).join('')}<button class="slot ${cursor && cursor.id === n.id && cursor.where === k ? 'on' : ''}" data-slot="${n.id}:${k}">+ inserir aqui dentro</button></div>`;
+  return `<div class="blk" id="b${n.id}" style="--c:${BL[n.t][1]}"><div class="row"><b>${BL[n.t][0]}</b>${head ? head() : ''}<span class="sp"></span>
+   <button class="mini" data-act="up" data-id="${n.id}" aria-label="Subir bloco">↑</button><button class="mini" data-act="down" data-id="${n.id}" aria-label="Descer bloco">↓</button><button class="mini" data-act="del" data-id="${n.id}" aria-label="Apagar bloco">✕</button></div>
+   ${n.body ? zone('body') : ''}${n.t === 'if' ? '<b class="mono">SENÃO</b>' + zone('els') : ''}
+   ${cursor && cursor.id === n.id && cursor.where === 'after' ? '<button class="slot on">▸ próximo bloco entra aqui</button>' : ''}</div>`;
+}
+function render(){
+  const el = $('#prog'), top = el.scrollTop;
+  el.innerHTML = (program.length ? program.map(blockHTML).join('') : '<p style="color:var(--mute);padding:14px">Toque em um comando acima para montar seu programa. Toque em um bloco para inserir depois dele.</p>') + `<button class="slot ${cursor ? '' : 'on'}" data-slot="end">+ inserir no fim do programa (${NX.count(program)} blocos)</button>`;
+  el.scrollTop = top; chips();
+}
+function chips(){
+  const set = new Set(Object.keys(curCase().data || {}));
+  NX.walk(program, n => { if ((n.t === 'set' || n.t === 'for') && n.n) set.add(n.n); });
+  if (idx >= 3 || lv.train) ['+','-','*','/','%','==','!=','>','<','>=','E','OU','NÃO','verdadeiro','falso'].forEach(x => set.add(x));
+  if (idx >= 9 || lv.train) ['cristal_aqui','caminho_livre','no_portal','no_terminal'].forEach(x => set.add(x));
+  if (curCase().visor !== undefined) set.add('visor');
+  if (curCase().inputs) set.add('ler()');
+  if (idx >= 14) ['tamanho(','[',']','nulo'].forEach(x => set.add(x));
+  $('#chips').innerHTML = allowed().includes('set') ? [...set].map(x => `<button class="mono" data-chip="${esc(x)}">${esc(x)}</button>`).join('') : '';
+}
+function pseudo(list, d=0){
+  const p = '  '.repeat(d);
+  return list.map(n => {
+    const b = () => pseudo(n.body, d+1);
+    switch (n.t) { case 'move': return p+'mover()'; case 'left': return p+'girarEsquerda()'; case 'right': return p+'girarDireita()'; case 'collect': return p+'coletar()';
+      case 'set': return p+n.n+' ← '+n.a; case 'send': return p+'escreva('+n.a+')';
+      case 'if': return p+'se ('+n.a+') então\n'+b()+(n.els.length ? '\n'+p+'senão\n'+pseudo(n.els,d+1) : '')+'\n'+p+'fimse';
+      case 'rep': return p+'repita '+n.a+' vezes\n'+b()+'\n'+p+'fimrepita';
+      case 'for': return p+'para '+n.n+' de '+n.a+' até '+n.b+' faça\n'+b()+'\n'+p+'fimpara';
+      case 'while': return p+'enquanto ('+n.a+') faça\n'+b()+'\n'+p+'fimenquanto';
+      case 'fn': return p+'função '+n.n+'()\n'+b()+'\n'+p+'fimfunção'; case 'call': return p+n.n+'()'; }
+  }).join('\n');
+}
+
+/* ---------- execução ---------- */
+let st = null, anim = {x:0,y:0,dir:0,from:null,t:1}, sparks = [], shake = 0, bossHit = 0;
+function say(text, kind){ const m = $('#msg'); m.textContent = text; m.className = kind; m.style.display = text ? 'block' : 'none'; }
+function mark(id, cls){ $$('.blk.run,.blk.err').forEach(e => e.classList.remove('run','err')); const e = id && $('#b'+id); if (e) { e.classList.add(cls); const p = $('#prog'), r = e.getBoundingClientRect(), pr = p.getBoundingClientRect(); if (r.top < pr.top || r.top > pr.bottom - 30) p.scrollTop += r.top - pr.top - 40; } }
+function stop(keepMsg){ playing = false; trace = null; clearTimeout(stop.t); if (lv) { mark(); if (st) resetWorld(); } if (!keepMsg) say('', ''); $('#run').textContent = '▶ EXECUTAR'; }
+function resetWorld(){
+  const cs = result && !result.ok && trace ? result.cs : curCase();
+  const w = NX.world(lv, cs);
+  st = {rows:w.rows, x:w.x, y:w.y, dir:w.dir, crystals:new Set(w.crystals), open:!(cs.expect || []).length, pads:new Set(), won:false};
+  anim = {x:w.x, y:w.y, from:null, t:1}; bossHit = 0; showVars({});
+}
+function showVars(v){ const e = $('#vars'); if (e) e.innerHTML = Object.entries(v).map(([k,x]) => `<span class="mono">📦 ${esc(k)}: ${esc(NX.show(x))}</span>`).join(''); }
+function prepare(){
+  if (db.set.survival && !isTrain()) { recharge(); if (P.energy <= 0) { modal(`<h2>⚡ Sem energia</h2><p>Recarrega 1 por minuto. Um treino devolve toda a energia na hora.</p>`, [['Fazer treino', () => open(idx, NX.trainKey(lv.concept)), 1], ['Esperar']]); return false; } }
+  if (!program.length) { say('Seu programa está vazio. Adicione blocos no editor.', 'bad'); return false; }
+  trace = null; result = NX.judge(lv, program, order);
+  lastFailCase = null;
+  trace = result.run.trace;
+  info();
+  const w = NX.world(lv, result.cs);
+  st = {rows:w.rows, x:w.x, y:w.y, dir:w.dir, crystals:new Set(w.crystals), open:!(result.cs.expect || []).length, pads:new Set(), won:false};
+  anim = {x:w.x, y:w.y, from:null, t:1}; pos = 1; bossHit = 0; showVars(trace[0].vars);
+  say(result.hidden ? '⚠ Funcionou na primeira situação, mas veja o que acontece em outra…' : 'Executando programa…', result.hidden ? 'bad' : '');
+  return true;
+}
+function advance(){
+  if (!trace || pos >= trace.length) return finish();
+  const s = trace[pos++];
+  anim = {x:anim.x, y:anim.y, from:{x:st.x, y:st.y}, t:0};
+  if (s.ev === 'collect') { burst(s.x, s.y, '#6ff7ff'); beep(880,.12,'triangle',.07); }
+  else if (s.ev === 'send') { burst(s.x, s.y, '#ffd166'); beep(660,.15,'triangle',.07); }
+  else if (s.ev === 'error') { shake = 14; beep(120,.3,'sawtooth',.08); }
+  else if (s.ev === 'move') beep(220,.04); else beep(330,.03,'square',.02);
+  Object.assign(st, {x:s.x, y:s.y, dir:s.dir, crystals:s.crystals, open:s.open, pads:s.pads});
+  showVars(s.vars); mark(s.block, s.ev === 'error' ? 'err' : 'run');
+  if (s.msg && s.ev !== 'error') say(s.msg, '');
+  if (pos >= trace.length) { playing = false; stop.t = setTimeout(finish, 450 / speed); return; }
+  if (playing) stop.t = setTimeout(advance, (s.ev === 'think' ? 220 : 380) / speed);
+}
+function finish(){
+  if (!trace) return; const r = result; trace = null; playing = false; $('#run').textContent = '▶ EXECUTAR';
+  if (r.ok) return victory(r);
+  lastFailCase = r.cs || null;
+  fails++; const c = r.rule ? lv.concept : r.run.concept; P.errors[c] = (P.errors[c] || 0) + 1;
+  if (db.set.survival && !isTrain()) { recharge(); if (P.energy === 5) P.at = Date.now(); P.energy = Math.max(0, P.energy - 1); }
+  save(); $('#hud2').innerHTML = hud();
+  say('🐞 ' + (r.rule || (r.hidden ? 'Em outra situação: ' : '') + r.run.error), 'bad');
+  if (!isTrain() && P.errors[c] >= 3) { P.errors[c] = 0; save(); const k = NX.trainKey(c);
+    modal(`<h2>NEXUS detectou um padrão</h2><p>Você está encontrando dificuldade em <b>${esc(NX.TRAIN[k].topic)}</b>. Uma missão curta de treino pode ajudar, sem entregar a resposta desta fase.</p>`, [['Ir para o treino', () => open(idx, k), 1], ['Continuar aqui']]); }
+}
+function victory(r){
+  lastFailCase = null;
+  st.won = true; bossHit = 1; fanfare(); for (let k = 0; k < 5; k++) burst(st.x, st.y, ['#ffd166','#4ee6a0','#4fd8ff','#ff7ac8','#fff'][k]);
+  say('✔ Programa aprovado em ' + r.tested + ' situação(ões)!', 'good'); clearInterval(timerId);
+  const got = [];
+  if (isTrain()) {
+    P.trains++; P.energy = 5; P.xp += 40; medal('train', got); save();
+    return setTimeout(() => modal(`<h2>Treino concluído</h2><p>+40 XP · energia restaurada</p>`, [['Voltar à fase ' + (idx+1), () => open(idx), 1], ['Mapa', () => go('map')]]), 800);
+  }
+  const blocks = NX.count(program), stars = 1 + (blocks <= lv.par ? 1 : 0) + (fails === 0 && !usedHint ? 1 : 0), before = P.stars[idx] || 0, lvBefore = level();
+  const gain = Math.max(0, stars - before) * 60 + (before ? 0 : 100) + (db.set.timed && !before ? 50 : 0);
+  P.xp += gain; P.stars[idx] = Math.max(before, stars); P.times[idx] = blocks <= lv.par ? 1 : (P.times[idx] || 0);
+  const n = Object.keys(P.stars).length;
+  medal('first', got); if (stars === 3) medal('perfect', got); if (lv.boss === 'BUG') medal('bug', got); if (lv.boss === 'LOOP') medal('loop', got); if (lv.boss === 'NULL') medal('nul', got);
+  if (n >= 10) medal('half', got); if (n >= 20) medal('all', got); if (fails >= 5) medal('s1', got); if (Object.values(P.times).filter(x => x).length >= 5) medal('s2', got);
+  save(); $('#hud2').innerHTML = hud();
+  setTimeout(() => {
+    if (idx === 19) return ending(got);
+    modal(`<h2>${lv.boss ? 'CHEFÃO ' + lv.boss + ' DERROTADO' : 'Fragmento recuperado!'}</h2><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+     <p>+${gain} XP · ${blocks} blocos (ideal: ${lv.par})</p><p style="color:var(--mute)">★ concluir · ★ até ${lv.par} blocos · ★ de primeira e sem dica</p>
+     ${level() > lvBefore ? `<p><b>Nível ${level()}!</b> Confira as novas skins.</p>` : ''}${got.length ? `<p>🏅 ${got.map(esc).join(', ')}</p>` : ''}`,
+     [['Próxima dimensão ▶', () => open(idx+1), 1], ['Repetir', () => open(idx)], ['Mapa', () => go('map')]]);
+  }, 900);
+}
+function ending(got){
+  modal(`<h2>Todos os mundos foram restaurados</h2><p>NEXUS desperta e revela a verdade:</p>
+   <p><i>"Eu nunca fui destruído por um vírus. Entrei em colapso porque meus algoritmos foram construídos sem lógica."</i></p>
+   <p class="final">VOCÊ NÃO APENAS JOGOU.<br>VOCÊ APRENDEU A PENSAR COMO UM PROGRAMADOR.</p>
+   <p>${Object.values(P.stars).reduce((a,b)=>a+b,0)}/60 estrelas · Nível ${level()}</p>${got.length ? `<p>🏅 ${got.map(esc).join(', ')}</p>` : ''}`,
+   [['Ver ranking', () => go('rank'), 1], ['Menu', () => go('menu')]]);
+}
+
+/* ---------- janelas ---------- */
+let modalActions = [];
+function modal(html, buttons=[['Fechar']]){
+  modalActions = buttons.map(b => b[1]);
+  $('#box').innerHTML = html + `<div class="btns">${buttons.map((b,i) => `<button data-m="${i}" class="${b[2] ? 'primary' : ''}">${b[0]}</button>`).join('')}</div>`;
+  $('#modal').classList.add('on'); const f = $('#box .btns button'); if (f) f.focus();
+}
+const closeModal = () => $('#modal').classList.remove('on');
+function profile(){
+  const skins = SKINS.map((s,i) => `<button data-skin="${i}" ${level() < s[3] ? 'disabled' : ''} class="${P.skin === i ? 'primary' : ''}"><span style="color:${s[1]}">⬢</span> ${s[0]}${level() < s[3] ? ' (nv ' + s[3] + ')' : ''}</button>`).join(' ');
+  const meds = Object.entries(MEDALS).map(([k,m]) => { const x = P.medals[k] && SECRET[k] || m; return `<tr><td>${P.medals[k] ? '🏅' : '▫️'}</td><td><b>${x[0]}</b><br><small>${x[1]}</small></td></tr>`; }).join('');
+  modal(`<h2>${esc(P.name)} · Nível ${level()}</h2><p>${P.xp} XP</p>
+   <p><b>Habilidades</b><br>✔ Depurador passo a passo · ${level() >= 2 ? '✔' : '🔒'} Turbo 4× (nv 2) · ${level() >= 3 ? '✔' : '🔒'} Scanner de blocos ideais (nv 3)</p>
+   <h3>Skins</h3><p>${skins}</p><h3>Medalhas</h3><table>${meds}</table>`);
+}
+function rank(){
+  const rows = Object.values(db.players).map(p => ({n:p.name, x:p.xp, s:Object.values(p.stars).reduce((a,b)=>a+b,0), f:Object.keys(p.stars).length})).sort((a,b) => b.x - a.x || b.s - a.s);
+  modal(`<h2>Ranking dos programadores</h2><p style="color:var(--mute)">Jogadores salvos neste aparelho.</p><table><tr><th>#</th><th>Nome</th><th>Fases</th><th>★</th><th>XP</th></tr>
+   ${rows.map((r,i) => `<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.f}</td><td>${r.s}</td><td>${r.x}</td></tr>`).join('')}</table>`);
+}
+function settings(){
+  const opt = (k, t) => `<label class="opt"><span>${t}</span><input type="checkbox" data-set="${k}" ${db.set[k] ? 'checked' : ''}></label>`;
+  modal(`<h2>Configurações</h2>
+   <label class="opt"><span>Nome do explorador<br><small>um nome novo cria outro perfil</small></span><input id="pname" value="${esc(P.name)}" maxlength="18" style="background:#080c1c;border:1px solid var(--line);border-radius:6px;padding:4px 8px;width:150px"></label>
+   ${opt('sound','Sons')}${opt('survival','Modo sobrevivência (energia)')}${opt('timed','Modo desafio (tempo limitado, +50 XP)')}${opt('teacher','Modo professor: todas as fases liberadas e solução na DICA')}`,
+   [['Salvar', () => { const n = $('#pname').value.trim().slice(0,18) || P.name; if (!db.players[n]) db.players[n] = fresh(n); db.cur = n; P = db.players[n]; save(); go('menu'); }, 1]]);
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'), blk = e.target.closest('.blk');
+  if (!b) { if (blk && !e.target.closest('input')) { cursor = {id:+blk.id.slice(1), where:'after'}; render(); } return; }
+  const d = b.dataset;
+  if (d.go) go(d.go);
+  else if (d.lv !== undefined) open(+d.lv);
+  else if (d.add) add(d.add);
+  else if (d.slot) { if (d.slot === 'end') cursor = null; else { const [id, where] = d.slot.split(':'); cursor = {id:+id, where}; } render(); }
+  else if (d.act) { stop(); const r = find(+d.id); if (!r) return; const j = r.i + (d.act === 'up' ? -1 : 1);
+    if (d.act === 'del') { r.list.splice(r.i, 1); cursor = null; } else if (j >= 0 && j < r.list.length) [r.list[r.i], r.list[j]] = [r.list[j], r.list[r.i]];
+    persist(); render(); }
+  else if (d.chip !== undefined) { const f = focusInput && document.querySelector(`input[data-id="${focusInput.id}"][data-k="${focusInput.k}"]`);
+    if (!f) return say('Toque primeiro no campo de um bloco, depois na peça.', '');
+    const a = f.selectionStart ?? f.value.length, z = f.selectionEnd ?? a, pre = f.value.slice(0,a), ins = (pre && !/[\s(\[]$/.test(pre) && !/^[\[\])]/.test(d.chip) ? ' ' : '') + d.chip;
+    f.value = pre + ins + f.value.slice(z); f.focus(); f.setSelectionRange(a + ins.length, a + ins.length); f.dispatchEvent(new Event('input', {bubbles:true})); }
+  else if (d.m !== undefined) { const fn = modalActions[+d.m]; closeModal(); if (fn) fn(); }
+  else if (d.skin !== undefined) { P.skin = +d.skin; save(); profile(); }
+});
+document.addEventListener('input', e => {
+  const d = e.target.dataset;
+  if (d.k) { e.target.size = Math.min(30, Math.max(e.target.size, e.target.value.length + 1)); const r = find(+d.id); if (r) { r.n[d.k] = e.target.value; if (trace) stop(); persist(); } }
+});
+document.addEventListener('change', e => {
+  const d = e.target.dataset;
+  if (d.set) { db.set[d.set] = e.target.checked; save(); }
+  else if (d.k) chips();
+});
+document.addEventListener('focusin', e => { if (e.target.dataset.k) focusInput = {id:e.target.dataset.id, k:e.target.dataset.k}; });
+$('#run').onclick = () => {
+  if (playing) { playing = false; clearTimeout(stop.t); $('#run').textContent = '▶ CONTINUAR'; return; }
+  if (!trace && !prepare()) return;
+  playing = true; $('#run').textContent = '⏸ PAUSAR'; clearTimeout(stop.t); advance();
+  if (window.innerWidth <= 900) $('#c').scrollIntoView({behavior:'smooth', block:'start'});
+};
+$('#step').onclick = () => { if (playing) { playing = false; $('#run').textContent = '▶ CONTINUAR'; } clearTimeout(stop.t); if (!trace && !prepare()) return; advance(); };
+$('#reset').onclick = () => stop();
+$('#speed').onclick = () => { const max = level() >= 2 ? 4 : 2; speed = speed >= max ? 1 : speed * 2; $('#speed').textContent = 'VEL. ' + speed + '×'; };
+$('#hint').onclick = () => {
+  usedHint = 1;
+  const btn = [['Entendi', null, 1]];
+  if (db.set.teacher) btn.push(['Carregar solução', () => { stop(); program = NX.parse(lv.sol); NX.walk(program, n => n.id = newId()); cursor = null; persist(); render(); }]);
+  modal(`<h2>💡 Dica</h2><p>${esc(lv.hint)}</p>${level() >= 3 ? `<p>Scanner: a solução ideal usa ${NX.count(NX.parse(lv.sol))} blocos.</p>` : ''}`, btn);
+};
+$('#clear').onclick = () => modal('<h2>Limpar o programa?</h2><p>' + (lv.start ? 'O programa volta ao estado inicial da missão.' : 'Todos os blocos serão apagados.') + '</p>', [['Limpar', () => { stop(); program = lv.start ? NX.parse(lv.start) : []; NX.walk(program, n => n.id = newId()); cursor = null; persist(); render(); }, 1], ['Cancelar']]);
+$('#code').onclick = () => modal(`<h2>Seu algoritmo em pseudocódigo</h2><pre class="mono" style="text-align:left">início\n${esc(pseudo(program, 1))}\nfim</pre>`);
+
+/* ---------- desenho isométrico ---------- */
+const cv = $('#c'), cx = cv.getContext('2d'), sc = $('#stars'), sx = sc.getContext('2d');
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TW = 64, TH = 32, H = 20;
+const hsl = (h,s,l,a=1) => `hsla(${h},${s}%,${l}%,${a})`;
+function poly(pts, fill, stroke){ cx.beginPath(); pts.forEach((p,i) => i ? cx.lineTo(p[0],p[1]) : cx.moveTo(p[0],p[1])); cx.closePath(); cx.fillStyle = fill; cx.fill(); if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = 1; cx.stroke(); } }
+function box(x, y, w, h, z, top, l, r, edge){ // x,y = centro do topo na base
+  const t = y - z;
+  poly([[x-w/2,t],[x,t+h/2],[x,y+h/2],[x-w/2,y]], l);
+  poly([[x+w/2,t],[x,t+h/2],[x,y+h/2],[x+w/2,y]], r);
+  poly([[x,t-h/2],[x+w/2,t],[x,t+h/2],[x-w/2,t]], top, edge);
+}
+const iso = (x,y) => [(x-y)*TW/2, (x+y)*TH/2];
+function burst(x,y,color){ if (calm) return; for (let i = 0; i < 18; i++) sparks.push({x, y, dx:0, dy:-20, vx:(Math.random()-.5)*4, vy:-Math.random()*4-1, life:1, color}); }
+function robot(x, y, dir, t){
+  const [, main, light] = SKINS[P.skin];
+  const bob = calm ? 0 : Math.sin(t/300)*1.5;
+  cx.fillStyle = '#0006'; cx.beginPath(); cx.ellipse(x, y, 17, 8, 0, 0, 7); cx.fill();
+  y += bob;
+  box(x-7, y-1, 9, 5, 6, '#59627f', '#2d3350', '#3a4263'); box(x+7, y-1, 9, 5, 6, '#59627f', '#2d3350', '#3a4263');
+  box(x, y-9, 26, 13, 14, light, main, main);
+  box(x, y-27, 30, 15, 18, light, main, main, '#fff8');
+  const d = NX.DIRS[dir], fx = (d[0]-d[1]), fy = (d[0]+d[1]); // direção na tela
+  if (fy > 0) { const ex = x + fx*7.5, ey = y - 32; cx.fillStyle = '#08101f'; poly([[ex-7,ey-4-fx*3.5],[ex+7,ey-4+fx*3.5],[ex+7,ey+5+fx*3.5],[ex-7,ey+5-fx*3.5]], '#08101f');
+    cx.fillStyle = '#7dffef'; cx.fillRect(ex-5, ey-2-fx*1.5, 3, 4); cx.fillRect(ex+2, ey-2+fx*1.5, 3, 4); }
+  else { cx.fillStyle = '#08101f88'; cx.fillRect(x + fx*7 - 4, y - 36, 8, 8); }
+  cx.strokeStyle = light; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, y-45); cx.lineTo(x, y-55); cx.stroke();
+  cx.fillStyle = main; cx.beginPath(); cx.arc(x, y-57, 3.5, 0, 7); cx.fill();
+  // seta de direção no chão
+  const ax = x + fx*22, ay = y + fy*11;
+  poly([[ax + fx*7, ay + fy*3.5], [ax - fy*4, ay + fx*4], [ax + fy*4, ay - fx*4]], '#ffffffdd');
+}
+function boss(kind, x, y, t, dead){
+  cx.save(); cx.translate(x, y + Math.sin(t/500)*5); if (dead) { bossHit = Math.max(0, bossHit - .012); cx.globalAlpha = bossHit; cx.translate((Math.random()-.5)*10, 0); cx.scale(2-bossHit, 2-bossHit); }
+  const col = {LOOP:'#ff8a3d',NULL:'#a98bff',BUG:'#7dff6b',NEXUS:'#ff4fd8'}[kind];
+  cx.shadowColor = col; cx.shadowBlur = 22; cx.strokeStyle = col; cx.fillStyle = col; cx.lineWidth = 5;
+  if (kind === 'LOOP') { for (let i = 0; i < 3; i++) { cx.beginPath(); cx.ellipse(0, 0, 34 - i*9, 14 + i*5, t/600 + i*1.1, 0, 5.4); cx.stroke(); } }
+  else if (kind === 'NULL') { cx.fillStyle = '#05030d'; cx.beginPath(); cx.arc(0,0,27,0,7); cx.fill(); cx.stroke(); cx.beginPath(); cx.moveTo(-30,30); cx.lineTo(30,-30); cx.stroke(); }
+  else if (kind === 'BUG') { for (let i = -1; i < 2; i++) { cx.beginPath(); cx.moveTo(-36, i*13 + Math.sin(t/100+i)*4); cx.lineTo(36, i*13 - Math.sin(t/100+i)*4); cx.stroke(); } cx.fillStyle = '#14260f'; cx.beginPath(); cx.ellipse(0,0,19,27,0,0,7); cx.fill(); cx.stroke(); }
+  else { for (let i = 0; i < 2; i++) { cx.save(); cx.rotate(t/900*(i ? -1 : 1)); cx.strokeRect(-24+i*7,-24+i*7,48-i*14,48-i*14); cx.restore(); } }
+  cx.shadowBlur = 0; cx.fillStyle = '#fff'; cx.fillRect(-10,-6,6,5); cx.fillRect(4,-6,6,5);
+  cx.font = '800 13px ui-monospace,monospace'; cx.textAlign = 'center'; cx.fillStyle = col; cx.fillText(kind, 0, 48);
+  cx.restore();
+}
+let last = 0;
+function frame(t){
+  requestAnimationFrame(frame);
+  const dt = Math.min(50, t - last); last = t;
+  if (sc.width !== innerWidth || sc.height !== innerHeight) { sc.width = innerWidth; sc.height = innerHeight; }
+  sx.clearRect(0,0,sc.width,sc.height);
+  for (let i = 0; i < 90; i++) { const z = 1 + i % 3, px = (i*197) % sc.width, py = ((i*131) + (calm ? 0 : t*.006*z)) % sc.height; sx.fillStyle = i % 11 ? '#8fa8ff66' : '#ffd166aa'; sx.fillRect(px, py, z, z); }
+  if (!lv || !st || !$('#game').classList.contains('on')) return;
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, Ht = cv.clientHeight;
+  if (cv.width !== Math.round(W*dpr)) { cv.width = Math.round(W*dpr); cv.height = Math.round(Ht*dpr); }
+  cx.setTransform(dpr,0,0,dpr,0,0); cx.clearRect(0,0,W,Ht);
+  const h = lv.hue, rows = st.rows, ny = rows.length, nx = Math.max(...rows.map(r => r.length));
+  // cubos flutuantes e cidade ao fundo
+  for (let i = 0; i < 16; i++) { const bx = (i*83 + 30) % W, bh = 25 + (i*47) % 90; box(bx, Ht+10, 34, 17, bh, hsl(h,45,19), hsl(h,45,10), hsl(h,45,13)); }
+  for (let i = 0; i < 9; i++) { const s = 8 + i % 4 * 5, px = (i*149 + 40) % W, py = 25 + (i*67) % (Ht*.55) + (calm ? 0 : Math.sin(t/900+i)*7); box(px, py, s*2, s, s, hsl(h+40,60,42,.35), hsl(h+40,60,22,.35), hsl(h+40,60,30,.35)); }
+  const pts = []; rows.forEach((r,y) => [...r].forEach((c,x) => { if (c !== ' ') pts.push(iso(x,y)); }));
+  const minX = Math.min(...pts.map(p=>p[0])) - 45, maxX = Math.max(...pts.map(p=>p[0])) + 45, minY = Math.min(...pts.map(p=>p[1])) - 75, maxY = Math.max(...pts.map(p=>p[1])) + 45;
+  const bossSpace = lv.boss ? 90 : 0;
+  const k = Math.min(1.7, (W - 20 - bossSpace) / (maxX-minX), (Ht - 20) / (maxY-minY));
+  if (shake > .3) shake *= .85; else shake = 0;
+  const ox = (W - bossSpace)/2 - (minX+maxX)/2*k + (Math.random()-.5)*shake, oy = Ht/2 - (minY+maxY)/2*k;
+  cx.save(); cx.translate(ox, oy); cx.scale(k,k);
+  anim.t = Math.min(1, anim.t + dt / (260/speed));
+  const f = anim.from || st; anim.x = f.x + (st.x - f.x)*anim.t; anim.y = f.y + (st.y - f.y)*anim.t;
+  const rx = Math.round(anim.x), ry = Math.round(anim.y);
+  for (let s = 0; s < nx+ny; s++) for (let y = 0; y < ny; y++) {
+    const x = s - y, c = rows[y] && rows[y][x]; if (!c || c === ' ') continue;
+    const [px,py] = iso(x,y), alt = (x+y) % 2;
+    box(px, py+H, TW, TH, H, hsl(h, 42, alt ? 45 : 51), hsl(h,45,22), hsl(h,45,30), hsl(h,80,75,.35));
+    if (c === '#') box(px, py, TW-4, TH-2, 34, hsl(h+25,30,55), hsl(h+25,30,24), hsl(h+25,30,34), '#fff3');
+    if ('TVP'.includes(c)) { const col = c === 'T' ? (st.pads.has(x+','+y) ? '#4ee6a0' : '#ffd166') : c === 'V' ? '#c07bff' : (st.open && !st.crystals.size ? '#4ee6a0' : '#5ce1ff');
+      poly([[px,py-12],[px+24,py],[px,py+12],[px-24,py]], col+'aa', '#fff'); }
+    if (c === 'V') { cx.fillStyle = '#fff'; cx.font = '800 13px ui-monospace,monospace'; cx.textAlign = 'center'; cx.fillText(String((result && trace ? result.cs : curCase()).visor), px, py-24); }
+    if (c === 'P') { cx.save(); cx.shadowColor = '#5ce1ff'; cx.shadowBlur = 18; for (let i = 0; i < 3; i++) { const p = calm ? i/3 : ((t/1400 + i/3) % 1); cx.strokeStyle = st.open && !st.crystals.size ? `rgba(78,230,160,${1-p})` : `rgba(150,220,255,${1-p})`; cx.lineWidth = 3; cx.beginPath(); cx.ellipse(px, py - p*48, 20 - p*6, 10 - p*3, 0, 0, 7); cx.stroke(); } cx.restore(); }
+    if (c === 'D' && !st.open) box(px, py, TW*.7, TH*.7, 46, '#ffd166', '#8a5a12', '#b97c1d', '#fff6');
+    if (c === 'L' && !st.open) { cx.save(); cx.shadowColor = '#ff3355'; cx.shadowBlur = 14; cx.strokeStyle = '#ff3355'; cx.lineWidth = 3; for (let i = 1; i < 5; i++) { cx.beginPath(); cx.moveTo(px-20, py-i*10+10); cx.lineTo(px+20, py-i*10-10); cx.stroke(); } cx.restore(); box(px-22, py+11, 8, 4, 48, '#999', '#333', '#555'); box(px+22, py-9, 8, 4, 48, '#999', '#333', '#555'); }
+    if (st.crystals.has(x+','+y)) { const cy = py - 20 + (calm ? 0 : Math.sin(t/350 + x)*4); cx.save(); cx.shadowColor = '#6ff7ff'; cx.shadowBlur = 20; poly([[px,cy-15],[px+10,cy],[px,cy+4],[px-10,cy]], '#d8fdff'); poly([[px-10,cy],[px,cy+4],[px,cy+15]], '#2bbfd6'); poly([[px+10,cy],[px,cy+4],[px,cy+15]], '#5ce1ff'); cx.restore(); }
+    if (x === rx && y === ry) { const [ax,ay] = iso(anim.x, anim.y); robot(ax, ay - (anim.from && (f.x !== st.x || f.y !== st.y) ? Math.sin(anim.t*Math.PI)*9 : 0), st.dir, t); }
+  }
+  sparks = sparks.filter(p => p.life > 0);
+  for (const p of sparks) { p.dx += p.vx; p.dy += p.vy; p.vy += .15; p.life -= .02; const [px,py] = iso(p.x,p.y); cx.globalAlpha = Math.max(0,p.life); cx.fillStyle = p.color; cx.fillRect(px+p.dx, py+p.dy, 4, 4); }
+  cx.globalAlpha = 1; cx.restore();
+  if (lv.boss) boss(lv.boss, W - 55, 70, t, st.won);
+}
+save(); requestAnimationFrame(frame);
+
+</script>
+</body></html>
